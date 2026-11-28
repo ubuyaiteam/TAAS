@@ -4,8 +4,8 @@ TAAS writes one helpful article from your web addresses and keywords, lets you r
 and posts it to your Blogger blog. Nothing is posted until you confirm.
 
 ## Before you start (once)
-1. Install TAAS using the setup file. Ask your admin for `client_secret.json` and place it at
-   `%APPDATA%\TAAS\client_secret.json` before signing in with Google. The public installer does not contain this file.
+1. On first run, TAAS copies its bundled `client_secret.json` to `%APPDATA%\TAAS` if the executable includes it.
+   Builds without the bundled file need it placed there by an admin before signing in with Google.
 2. You need an API key for **Gemini or OpenAI**.
 3. Google sign-in and choosing a Blogger blog are optional. Set them up only if you want to post to Blogger as a draft or publish live. Your Google address must be added as a test user by your admin (see GOOGLE_SETUP.md).
 
@@ -50,7 +50,7 @@ Click **Write the article** (this takes a minute or two).
 - **Check again** re-runs the checks. They only warn you; they never block posting.
 - **Write it again** replaces the text with a new article.
 - **Copy to clipboard** copies the current article as formatted rich text with headings and clickable links; pasting into a plain-text app uses a clean text version.
-- Under **Post to Blogger or Copy** choose **Save as Blogger draft** (safe) or **Publish live**,
+- Under **Post to Blogger** choose **Save as Blogger draft** (safe) or **Publish live**,
   tick the confirmation box, then click **Post to Blogger**.
 
 **Step 4: Publish.** You get the link to your post. Use **Copy link** or **Open in browser**.

@@ -2,6 +2,9 @@
 
 Newest first. The "Release TAAS.exe" workflow uses the GitHub release notes; this file is for people.
 
+## 2.5.1
+- Package TAAS as an app folder with its supporting DLLs alongside the executable, avoiding temporary one-file extraction at startup.
+
 ## 2.5.0
 - Added formatted article copying with a plain-text fallback, and clarified the image instructions with a line break.
 - Google sign-in and blog selection are optional for generating and reviewing articles; sign in only when posting to Blogger.

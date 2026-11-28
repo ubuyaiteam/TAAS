@@ -5,7 +5,7 @@
 #define MyAppName "TAAS"
 #define MyAppFullName "TAAS - Tool for Automatic Article Submission"
 #ifndef MyAppVersion
-  #define MyAppVersion "2.5.0"
+  #define MyAppVersion "2.5.1"
 #endif
 #define MyAppPublisher "Ubuy"
 #define MyAppExeName "TAAS.exe"
@@ -52,7 +52,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "dist\TAAS.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "dist\TAAS\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "release\USER_GUIDE.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
