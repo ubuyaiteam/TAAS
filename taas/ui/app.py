@@ -18,7 +18,7 @@ from pathlib import Path  # resolve the logo icon
 import customtkinter as ctk  # the screen toolkit
 from PIL import Image  # load the sidebar icon variants
 
-from .. import config  # user settings and bundled client-file setup
+from .. import clipboard, config, editor  # user settings, article editing and clipboard output
 from ..errors import TaasError  # our error types
 from ..inputs import MAX_KEYWORDS, MAX_URLS, MIN_KEYWORDS, MIN_URLS  # allowed input counts
 from ..workflow import Workflow, split_keywords  # all the steps behind the screens
@@ -102,8 +102,10 @@ class App(ctk.CTk):
             client_file_error = error
         self.workflow = workflow or Workflow()
         self.title(f"{APP_TITLE}  (v{self.workflow.version})")
-        self.geometry("1100x760")
-        self.minsize(980, 660)
+        screen_height = self.winfo_screenheight()
+        window_height = min(760, max(560, screen_height - 100))
+        self.geometry(f"1100x{window_height}")
+        self.minsize(980, min(660, window_height))
         self.configure(fg_color=PAGE_BG)
         self.set_window_icon()
 
@@ -169,8 +171,9 @@ class App(ctk.CTk):
         bar.pack(side="left", fill="y")
         bar.pack_propagate(False)
 
+        compact = self.winfo_screenheight() <= 800
         logo = ctk.CTkFrame(bar, fg_color="transparent")
-        logo.pack(fill="x", padx=24, pady=(30, 26))
+        logo.pack(fill="x", padx=24, pady=(14, 14) if compact else (30, 26))
         ctk.CTkLabel(logo, text="✓", fg_color=AMBER, text_color=INK, corner_radius=12, width=40, height=40,
                      font=font(20, "bold")).pack(side="left")
         ctk.CTkLabel(logo, text="TAAS", text_color=INK, font=font(22, "bold")).pack(side="left", padx=12)
@@ -182,7 +185,7 @@ class App(ctk.CTk):
             row.pack(fill="x", padx=14, pady=2)
             circle = ctk.CTkLabel(row, text=str(number), width=28, height=28, corner_radius=14, fg_color=STEP_FILL,
                                   text_color=MUTED, font=font(13, "bold"))
-            circle.pack(side="left", padx=(10, 12), pady=10)
+            circle.pack(side="left", padx=(10, 12), pady=6 if compact else 10)
             label = ctk.CTkLabel(row, text=name, anchor="w", text_color=MUTED, font=font(15))
             label.pack(side="left", fill="x", expand=True)
             self.step_rows.append((row, circle, label))
@@ -196,13 +199,13 @@ class App(ctk.CTk):
         self.markets_button = ctk.CTkButton(
             bar, text="Marketplace", command=self.open_markets, **flat_button()
         )
-        self.markets_button.pack(fill="x", padx=14, pady=(12, 0))
+        self.markets_button.pack(fill="x", padx=14, pady=(8 if compact else 12, 0))
 
         # the small buttons at the bottom
         ctk.CTkFrame(bar, fg_color="transparent").pack(fill="both", expand=True)
         ctk.CTkFrame(bar, height=1, fg_color=LINE, corner_radius=0).pack(fill="x", padx=20)
         self.theme_icon, self.theme_button = self.sidebar_option("moon", "Dark mode", self.on_toggle_theme,
-                                                                pady=(12, 0))
+                                                                pady=(8 if compact else 12, 0))
         self.sidebar_option("update", "Check for updates", self.on_check_updates)
         self.sidebar_option("settings", "Settings", self.open_setup)
         ctk.CTkLabel(
@@ -210,7 +213,7 @@ class App(ctk.CTk):
         ).pack(fill="x", padx=28, pady=(8, 0))
         ctk.CTkLabel(
             bar, text="Created by UBAIT", anchor="w", text_color=MUTED, font=font(11)
-        ).pack(fill="x", padx=28, pady=(2, 28))
+        ).pack(fill="x", padx=28, pady=(2, 8 if compact else 28))
 
     def sidebar_option(self, icon, text, command, pady=0):
         row = ctk.CTkFrame(self.sidebar, fg_color="transparent")
@@ -662,7 +665,7 @@ class SetupScreen(Screen):
 
     def build(self):
         s = self.workflow.settings
-        self.heading("Setup", "Connect an AI provider and your Google account. You only need to do this once.")
+        self.heading("Setup", "Configure your AI provider, optional image uploads, and Google account.")
 
         # --- AI provider and article settings ---
         self.section("1. AI provider and article settings")
@@ -692,22 +695,26 @@ class SetupScreen(Screen):
         self.max_words = self.field("Longest article (words)", str(s.max_words), width=120)
         self.limit = self.field("Posting limit per day (leave empty for no limit)",
                                 "" if s.post_limit_per_day is None else str(s.post_limit_per_day), width=120)
+        self.section("Cloudinary image uploads (optional)")
+        self.text("Enter your Cloudinary credentials to enable image uploads.")
+        self.cloudinary_cloud_name = self.field("Cloudinary cloud name", s.cloudinary_cloud_name)
+        self.cloudinary_api_key = self.field("Cloudinary API key", s.cloudinary_api_key, show="*")
+        self.cloudinary_api_secret = self.field("Cloudinary API secret", s.cloudinary_api_secret, show="*")
         self.button("Save settings", self.on_save, quiet=True)
 
         # --- Google account ---
-        self.section("2. Google account")
+        self.section("2. Google account (optional, required only to post to Blogger)")
         self.google_status = self.text("")
         self.button("Sign in with Google", self.on_sign_in)
-        self.button("Use another Google account", self.on_switch, quiet=True)
-        self.refresh_google()
+        self.switch_account_button = self.button("Use another Google account", self.on_switch, quiet=True)
 
-        # --- blog ---
-        self.section("3. Your blog")
+        # --- optional Blogger publishing ---
+        self.section("3. Blogger blog (optional)")
         self.blogs = {}  # menu text -> Blogger blog
         self.selected_blog_url = ""
         blog_row = ctk.CTkFrame(self.page, fg_color="transparent")
         blog_row.pack(fill="x", padx=22, pady=6)
-        self.blog_menu = ctk.CTkOptionMenu(blog_row, values=["(sign in, then load your blogs)"],
+        self.blog_menu = ctk.CTkOptionMenu(blog_row, values=["(sign in to choose a blog)"],
                                            command=self.on_blog_chosen, **self.menu_look(420))
         self.blog_menu.pack(side="left", padx=(0, 8), fill="x", expand=True)
         self.open_blog_button = ctk.CTkButton(
@@ -716,7 +723,8 @@ class SetupScreen(Screen):
         self.open_blog_button.pack(side="left")
         if s.blog_id:
             self.blog_menu.set(f"Saved blog (id {s.blog_id})")
-        self.button("Load my blogs", self.on_load_blogs, quiet=True)
+        self.load_blogs_button = self.button("Load my blogs", self.on_load_blogs, quiet=True)
+        self.refresh_google()
         ctk.CTkFrame(self.page, height=10, fg_color="transparent").pack()
 
         self.primary("Continue", self.on_continue)
@@ -729,6 +737,9 @@ class SetupScreen(Screen):
                 self.gemini_key.get(), self.gemini_model.get(), self.min_words.get(),
                 self.max_words.get(), self.limit.get(), provider=provider,
                 openai_key=self.openai_key.get(), openai_model=self.openai_model.get(),
+                cloudinary_cloud_name=self.cloudinary_cloud_name.get(),
+                cloudinary_api_key=self.cloudinary_api_key.get(),
+                cloudinary_api_secret=self.cloudinary_api_secret.get(),
             )
         except TaasError as error:
             self.say(str(error))
@@ -761,12 +772,22 @@ class SetupScreen(Screen):
     # Update the Google status text
     def refresh_google(self):
         ok, note = self.workflow.client_file_status()
-        signed = "Signed in." if self.workflow.is_signed_in() else "Not signed in."
-        if ok:
-            self.google_status.configure(text=f"{note} {signed}", text_color=GREEN if signed == "Signed in." else NEUTRAL)
+        signed = self.workflow.is_signed_in()
+        self.load_blogs_button.configure(state="normal" if signed else "disabled")
+        self.switch_account_button.configure(state="normal" if signed else "disabled")
+        if signed:
+            self.google_status.configure(text=f"{note} Signed in.", text_color=GREEN)
+        elif ok:
+            self.google_status.configure(
+                text="Optional: sign in to save drafts or publish articles to Blogger.", text_color=NEUTRAL
+            )
         else:
             path = self.workflow.settings.client_secret_path()
-            self.google_status.configure(text=f"{note}\nPlace client_secret.json here: {path}", text_color=RED)
+            self.google_status.configure(
+                text=f"Optional for writing. To publish to Blogger, {note}\n"
+                f"Place client_secret.json here: {path}",
+                text_color=MUTED,
+            )
 
     # Sign in, then load the blogs
     def on_sign_in(self):
@@ -889,8 +910,15 @@ class InputScreen(Screen):
         self.generate_keywords_button.pack(side="left")
         self.keyword_seed.bind("<KeyRelease>", lambda event: self.update_keyword_controls())
 
-        ctk.CTkLabel(self.page, text="Keywords for the article", anchor="w", text_color=INK,
-                     font=font(14, "bold")).pack(fill="x", padx=22, pady=(12, 0))
+        keyword_header = ctk.CTkFrame(self.page, fg_color="transparent")
+        keyword_header.pack(fill="x", padx=22, pady=(12, 0))
+        ctk.CTkLabel(keyword_header, text="Keywords for the article", anchor="w", text_color=INK,
+                     font=font(14, "bold")).pack(side="left")
+        self.clear_keywords_button = ctk.CTkButton(
+            keyword_header, text="Clear keywords", command=self.clear_keywords, width=140,
+            state="disabled", **quiet_button()
+        )
+        self.clear_keywords_button.pack(side="right")
         self.keyword_chip_area = ctk.CTkFrame(self.page, fg_color="transparent")
         self.keyword_chip_area.pack(fill="x", padx=22, pady=(4, 2))
         self.keyword_chip_rows = []
@@ -942,6 +970,7 @@ class InputScreen(Screen):
             text=f"{count} of {MAX_KEYWORDS} keywords selected. Add at least {MIN_KEYWORDS} to continue."
             if count < MIN_KEYWORDS else f"{count} of {MAX_KEYWORDS} keywords selected."
         )
+        self.clear_keywords_button.configure(state="normal" if count else "disabled")
         self.read_button.configure(state="normal" if count >= MIN_KEYWORDS else "disabled")
 
     def add_keyword_values(self, raw):
@@ -965,6 +994,12 @@ class InputScreen(Screen):
         self.selected_keywords = [item for item in self.selected_keywords if item != keyword]
         self.render_keyword_chips()
         self.update_keyword_controls()
+
+    def clear_keywords(self):
+        self.selected_keywords = []
+        self.render_keyword_chips()
+        self.update_keyword_controls()
+        self.say("")
 
     def on_add_keywords(self, event=None):
         if self.add_keyword_values(self.manual_keywords.get()):
@@ -1120,16 +1155,16 @@ class ArticleScreen(Screen):
             fill="x", padx=22, pady=(14, 0))
         self.body = ctk.CTkTextbox(self.page, **self.textbox_look(380))
         self.body.pack(fill="x", padx=22, pady=4)
+        self.body.bind("<<Modified>>", self.on_article_text_modified)
         self.text("Square brackets [like this] mark a link. Start a line with ## for a subheading "
                   "and with - for a list item. Leave an empty line between paragraphs.", MUTED)
 
         # --- pictures ---
         self.section("Images")
-        self.text("Blogger cannot take files from this app, so a picture must already be on the internet. "
-                  "Paste its web address and a short description. Click in the article where it should go, "
-                  "then press Add image. It is placed after the paragraph you clicked in. "
-                  "A picture shows in the text as a line like {image: https://... | description}; "
-                  "delete that line to remove the picture.", MUTED)
+        self.text("- Paste image web address and a short description. Click in the article where it should go, "
+                  "  then press Add image. It is placed after the paragraph you clicked in.\n"
+                  "- Note: The added picture shows in the text as a line like {image: https://... | description}; "
+                  "  delete that line to remove the picture.", MUTED)
         self.image_url = self.field("Image web address", width=640, placeholder="https://")
         self.image_alt = self.field("Image description (what the picture shows)", width=640)
         row = ctk.CTkFrame(self.page, fg_color="transparent")
@@ -1155,10 +1190,12 @@ class ArticleScreen(Screen):
 
         # --- which keyword is the link text for each address ---
         self.section("Links")
+        self.text("Only keywords currently present in the article are listed.", MUTED)
         self.menus = []
+        keywords = editor.available_link_keywords(draft.text, draft.keywords, draft.links)
         for i, link in enumerate(draft.links):
             self.text(f"Link {i + 1}: {link.url}")
-            menu = ctk.CTkOptionMenu(self.page, values=list(draft.keywords),
+            menu = ctk.CTkOptionMenu(self.page, values=keywords,
                                      command=lambda value, i=i: self.on_anchor(i, value), **self.menu_look(320))
             menu.pack(anchor="w", padx=22, pady=4)
             self.menus.append(menu)
@@ -1174,7 +1211,7 @@ class ArticleScreen(Screen):
             side="left")
 
         # --- post ---
-        self.section("Post to Blogger")
+        self.section("Post to Blogger or copy to clipboard")
         self.mode = ctk.CTkSegmentedButton(self.page, values=[DRAFT_CHOICE, LIVE_CHOICE], fg_color=FIELD_BG,
                                            selected_color=SELECTED, selected_hover_color=SELECTED,
                                            unselected_color=FIELD_BG, unselected_hover_color=ACCENT_SOFT,
@@ -1189,6 +1226,10 @@ class ArticleScreen(Screen):
 
         self.back_button(self.on_back)
         self.post_button = self.primary("Post to Blogger", self.on_post, state="disabled")
+        self.copy_button = ctk.CTkButton(
+            self.actions, text="Copy to clipboard", width=170, command=self.on_copy_article, **quiet_button()
+        )
+        self.copy_button.pack(side="left", padx=(10, 0))
 
         self.fill(draft)
 
@@ -1198,9 +1239,25 @@ class ArticleScreen(Screen):
         self.title_entry.insert(0, draft.title)
         self.body.delete("1.0", "end")
         self.body.insert("1.0", draft.text)
+        self.body.edit_modified(False)
         for menu, link in zip(self.menus, draft.links):
             menu.set(link.anchor)
+        self.refresh_keyword_options()
         self.show_report(draft.report)
+
+    def refresh_keyword_options(self):
+        draft = self.app.draft
+        keywords = editor.available_link_keywords(
+            self.body.get("1.0", "end"), draft.keywords, draft.links
+        )
+        state = "normal" if keywords else "disabled"
+        for menu in self.menus:
+            menu.configure(values=keywords, state=state)
+
+    def on_article_text_modified(self, event=None):
+        if self.body.edit_modified():
+            self.body.edit_modified(False)
+            self.refresh_keyword_options()
 
     # Show the check result
     def show_report(self, report):
@@ -1263,6 +1320,7 @@ class ArticleScreen(Screen):
 
     # Run the checks on what is on screen
     def on_check(self):
+        self.refresh_keyword_options()
         title, text = self.current()
         _, report = self.workflow.recheck(self.app.draft, title, text)
         self.show_report(report)
@@ -1299,6 +1357,16 @@ class ArticleScreen(Screen):
     # The post button works only while the box is ticked
     def on_confirm_changed(self):
         self.post_button.configure(state="normal" if self.confirm.get() else "disabled")
+
+    def on_copy_article(self):
+        title, text = self.current()
+        rich_html, plain_text = editor.clipboard_article(title, text, self.app.draft.links)
+        try:
+            clipboard.copy_html(rich_html, plain_text)
+        except OSError as error:
+            self.say(f"Could not copy the article: {error}")
+            return
+        self.say("Formatted article copied. Paste it into your document or editor.", ok=True)
 
     def on_post(self):
         if not self.confirm.get():

@@ -46,7 +46,7 @@ class OpenAIClientTests(unittest.TestCase):
         self.assertEqual(request["json"]["messages"], [
             {"role": "system", "content": "S"}, {"role": "user", "content": "Q"},
         ])
-        self.assertEqual(request["json"]["temperature"], 0.2)
+        self.assertNotIn("temperature", request["json"])
         self.assertEqual(request["json"]["response_format"], {"type": "json_object"})
 
     def test_missing_credentials(self):

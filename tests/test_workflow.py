@@ -70,10 +70,19 @@ class WorkflowBase(unittest.TestCase):
 # Tests for settings, sign-in and blogs
 class SetupTests(WorkflowBase):
     def test_save_settings_round_trip(self):
-        self.wf.save_settings(" KEY ", "my-model", "250", "450", "2")
+        self.wf.save_settings(
+            " KEY ", "my-model", "250", "450", "2",
+            cloudinary_cloud_name=" demo-cloud ",
+            cloudinary_api_key=" key123 ",
+            cloudinary_api_secret=" secret456 ",
+        )
         loaded = config.load_settings()
         self.assertEqual((loaded.gemini_api_key, loaded.gemini_model, loaded.min_words, loaded.max_words, loaded.post_limit_per_day),
                          ("KEY", "my-model", 250, 450, 2))
+        self.assertEqual(
+            (loaded.cloudinary_cloud_name, loaded.cloudinary_api_key, loaded.cloudinary_api_secret),
+            ("demo-cloud", "key123", "secret456"),
+        )
 
     def test_openai_settings_select_and_require_openai_key(self):
         self.wf.save_settings("", "", "300", "400", "", provider="openai",
@@ -82,7 +91,7 @@ class SetupTests(WorkflowBase):
         self.assertEqual((loaded.ai_provider, loaded.openai_api_key, loaded.openai_model),
                          ("openai", "sk-openai", "gpt-test"))
         self.assertEqual(loaded.gemini_api_key, "")
-        self.assertEqual(self.wf.missing_setup()[0], "Sign in with Google.")
+        self.assertEqual(self.wf.missing_setup(), [])
 
     def test_openai_provider_missing_key_is_reported_and_client_is_selected(self):
         self.wf.save_settings("", "", "300", "400", "", provider="openai", openai_key="")
@@ -114,9 +123,14 @@ class SetupTests(WorkflowBase):
         self.assertEqual(config.load_settings().blog_id, "111")
 
     def test_missing_setup_list(self):
-        self.assertEqual(len(self.wf.missing_setup()), 3)
+        self.assertEqual(self.wf.missing_setup(), ["Enter and save your Gemini API key."])
         self.ready()
-        self.wf.store.save({"access_token": "a", "refresh_token": "r"})
+        self.assertEqual(self.wf.missing_setup(), [])
+
+    def test_google_sign_in_and_blog_are_optional_for_writing(self):
+        self.wf.save_settings("KEY", "", "300", "400", "")
+        self.assertFalse(self.wf.is_signed_in())
+        self.assertEqual(self.wf.settings.blog_id, "")
         self.assertEqual(self.wf.missing_setup(), [])
 
     def test_client_file_status(self):
@@ -293,7 +307,7 @@ class ReviewAndPostTests(WorkflowBase):
         with self.assertRaises(ValidationError):
             self.wf.post(self.draft, self.draft.title, "  ", live=False, confirmed=True)
         self.wf.select_blog("")
-        with self.assertRaises(ConfigError):
+        with self.assertRaisesRegex(ConfigError, "sign in with Google and choose a blog"):
             self.wf.post(self.draft, self.draft.title, self.draft.text, live=False, confirmed=True)
         self.assertEqual(self.blogger.posts, [])
 

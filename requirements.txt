@@ -1,7 +1,7 @@
-requests>=2.31
-python-dotenv>=1.0
-beautifulsoup4>=4.12
-customtkinter>=5.2
-cloudinary
-pillow>=10.0
-playwright
+requests==2.34.2
+python-dotenv==1.2.4
+beautifulsoup4==4.15.0
+customtkinter==6.0.0
+cloudinary==1.47.0
+pillow==13.0.0
+playwright==1.64.1

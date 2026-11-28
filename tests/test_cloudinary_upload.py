@@ -39,7 +39,7 @@ class UploadTests(unittest.TestCase):
         self.env = self.dir / ".env"
         self.picture = self.dir / "desk.jpg"
         self.picture.write_bytes(b"fake picture")
-        patcher = mock.patch("taas.config.app_folder", return_value=self.dir)
+        patcher = mock.patch("taas.config.env_path", return_value=self.env)
         patcher.start()
         self.addCleanup(patcher.stop)
 

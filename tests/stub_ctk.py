@@ -137,10 +137,10 @@ class CTk(Widget):
         self.icons.append(default or bitmap)
 
     def geometry(self, *a):
-        pass
+        self.geometry_value = a[0] if a else None
 
     def minsize(self, *a):
-        pass
+        self.minsize_value = a
 
     def mainloop(self):
         pass
@@ -193,12 +193,27 @@ class CTkTextbox(Widget):
     def __init__(self, *a, **k):
         super().__init__(*a, **k)
         self._text = ""
+        self._modified = False
+
+    def _mark_modified(self):
+        if not self._modified:
+            self._modified = True
+            callback = self.bindings.get("<<Modified>>")
+            if callback:
+                callback(None)
+
+    def edit_modified(self, value=None):
+        if value is not None:
+            self._modified = bool(value)
+        return self._modified
 
     def insert(self, index, text):
         self._text += text
+        self._mark_modified()
 
     def delete(self, first, last=None):
         self._text = ""
+        self._mark_modified()
 
     def get(self, first, last=None):
         return self._text + "\n"  # the real one adds a final newline

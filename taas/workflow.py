@@ -106,7 +106,8 @@ class Workflow:
 
     # Save the values typed on the Setup screen
     def save_settings(self, gemini_key, model, min_words, max_words, post_limit, provider=None,
-                      openai_key=None, openai_model=None):
+                      openai_key=None, openai_model=None, cloudinary_cloud_name=None,
+                      cloudinary_api_key=None, cloudinary_api_secret=None):
         limit = str(post_limit or "").strip()
         provider = (provider or self.settings.ai_provider or "gemini").strip().lower()
         updated = dataclasses.replace(
@@ -118,6 +119,17 @@ class Workflow:
             openai_model=(
                 self.settings.openai_model if openai_model is None else
                 (openai_model or "").strip() or config.DEFAULT_OPENAI_MODEL
+            ),
+            cloudinary_cloud_name=(
+                self.settings.cloudinary_cloud_name if cloudinary_cloud_name is None else
+                cloudinary_cloud_name.strip()
+            ),
+            cloudinary_api_key=(
+                self.settings.cloudinary_api_key if cloudinary_api_key is None else cloudinary_api_key.strip()
+            ),
+            cloudinary_api_secret=(
+                self.settings.cloudinary_api_secret if cloudinary_api_secret is None else
+                cloudinary_api_secret.strip()
             ),
             min_words=_to_int(min_words, "Minimum words"),
             max_words=_to_int(max_words, "Maximum words"),
@@ -134,7 +146,7 @@ class Workflow:
         except ConfigError as error:
             return False, str(error)
 
-    # What is still missing before the user can start (empty list = ready)
+    # What is still missing before the user can write an article (empty list = ready)
     def missing_setup(self):
         missing = []
         if self.settings.ai_provider == "openai":
@@ -142,10 +154,6 @@ class Workflow:
                 missing.append("Enter and save your OpenAI API key.")
         elif not self.settings.gemini_api_key:
             missing.append("Enter and save your Gemini API key.")
-        if not self.is_signed_in():
-            missing.append("Sign in with Google.")
-        if not self.settings.blog_id:
-            missing.append("Choose your Blogger blog.")
         return missing
 
     # ------------------------------------------------------------- theme
@@ -352,7 +360,7 @@ class Workflow:
             raise ValidationError("The article has no text.")
         blog_id = self.settings.blog_id
         if not blog_id:
-            raise ConfigError("No blog is chosen. Choose one in Setup.")
+            raise ConfigError("To post to Blogger, sign in with Google and choose a blog in Settings.")
         now = self.now()
         if live:
             self.log.check_limit(self.settings.post_limit_per_day, blog_id, now)

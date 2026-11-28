@@ -16,10 +16,13 @@ from .errors import ConfigError  # our error types
 DEFAULT_MIN_WORDS = 300  # default shortest article (words)
 DEFAULT_MAX_WORDS = 400  # default longest article (words)
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"  # model name given by the reviewer (not verified yet)
-DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
+DEFAULT_OPENAI_MODEL = "gpt-6-luna" # model name given by the reviewer (not verified yet)
 
 KEY_GEMINI = "GEMINI_API_KEY"  # name used inside the .env file
-KEY_OPENAI = "OPENAI_API_KEY"
+KEY_OPENAI = "OPENAI_API_KEY"  #
+KEY_CLOUDINARY_CLOUD_NAME = "CLOUDINARY_CLOUD_NAME"
+KEY_CLOUDINARY_API_KEY = "CLOUDINARY_API_KEY"
+KEY_CLOUDINARY_API_SECRET = "CLOUDINARY_API_SECRET"
 KEY_AI_PROVIDER = "AI_PROVIDER"
 KEY_BLOG_ID = "BLOGGER_BLOG_ID"
 KEY_GEMINI_MODEL = "GEMINI_MODEL"
@@ -89,6 +92,9 @@ class Settings:
     gemini_model: str = DEFAULT_GEMINI_MODEL  # Gemini model to use
     openai_api_key: str = ""
     openai_model: str = DEFAULT_OPENAI_MODEL
+    cloudinary_cloud_name: str = ""
+    cloudinary_api_key: str = ""
+    cloudinary_api_secret: str = ""
     blog_id: str = ""  # chosen Blogger blog
     min_words: int = DEFAULT_MIN_WORDS  # shortest article
     max_words: int = DEFAULT_MAX_WORDS  # longest article
@@ -138,6 +144,9 @@ def load_settings(path: Optional[Path] = None) -> Settings:
         gemini_model=(values.get(KEY_GEMINI_MODEL) or "").strip() or DEFAULT_GEMINI_MODEL,
         openai_api_key=(values.get(KEY_OPENAI) or "").strip(),
         openai_model=(values.get(KEY_OPENAI_MODEL) or "").strip() or DEFAULT_OPENAI_MODEL,
+        cloudinary_cloud_name=(values.get(KEY_CLOUDINARY_CLOUD_NAME) or "").strip(),
+        cloudinary_api_key=(values.get(KEY_CLOUDINARY_API_KEY) or "").strip(),
+        cloudinary_api_secret=(values.get(KEY_CLOUDINARY_API_SECRET) or "").strip(),
         blog_id=(values.get(KEY_BLOG_ID) or "").strip(),
         min_words=_int(values, KEY_MIN_WORDS, DEFAULT_MIN_WORDS),
         max_words=_int(values, KEY_MAX_WORDS, DEFAULT_MAX_WORDS),
@@ -189,6 +198,9 @@ def save_settings(settings: Settings, path: Optional[Path] = None) -> None:
     save_setting(KEY_GEMINI_MODEL, settings.gemini_model, path)
     save_setting(KEY_OPENAI, settings.openai_api_key, path)
     save_setting(KEY_OPENAI_MODEL, settings.openai_model, path)
+    save_setting(KEY_CLOUDINARY_CLOUD_NAME, settings.cloudinary_cloud_name, path)
+    save_setting(KEY_CLOUDINARY_API_KEY, settings.cloudinary_api_key, path)
+    save_setting(KEY_CLOUDINARY_API_SECRET, settings.cloudinary_api_secret, path)
     save_setting(KEY_BLOG_ID, settings.blog_id, path)
     save_setting(KEY_MIN_WORDS, str(settings.min_words), path)
     save_setting(KEY_MAX_WORDS, str(settings.max_words), path)

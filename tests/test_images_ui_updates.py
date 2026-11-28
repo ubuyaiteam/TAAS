@@ -98,6 +98,26 @@ class ArticleScreenImageTests(UiBase):
         self.assertEqual(self.screen.image_url.get(), "")  # boxes are cleared for the next one
         self.assertIn("Image added to the article text.", labels(self.app))
 
+    def test_image_instructions_have_a_visible_line_break(self):
+        self.assertTrue(any("clicked in.\n- Note:" in text for text in labels(self.app)))
+
+    def test_copy_article_button_is_next_to_post_and_copies_formatted_content(self):
+        screen = self.screen
+        action_buttons = screen.actions.children
+        self.assertIs(screen.copy_button.master, screen.actions)
+        self.assertLess(action_buttons.index(screen.post_button), action_buttons.index(screen.copy_button))
+
+        with mock.patch("taas.ui.app.clipboard.copy_html") as copy_html:
+            self.click("Copy to clipboard")
+
+        rich_html, plain_text = copy_html.call_args.args
+        self.assertIn("<h1>", rich_html)
+        self.assertIn("<h2>", rich_html)
+        self.assertIn("<a href=", rich_html)
+        self.assertNotIn("##", plain_text)
+        self.assertNotIn("[great deals]", plain_text)
+        self.assertTrue(any("Formatted article copied" in text for text in labels(self.app)))
+
     def test_bad_address_shows_an_error_and_changes_nothing(self):
         before = self.screen.body.get("1.0", "end")
         self.screen.image_url.insert(0, "not an address")

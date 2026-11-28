@@ -1,11 +1,11 @@
 ; ============================================================================
-;  TAAS installer script for Inno Setup 6.3 or newer
+;  TAAS installer script for Inno Setup 6.7.1
 ; ============================================================================
 
 #define MyAppName "TAAS"
 #define MyAppFullName "TAAS - Tool for Automatic Article Submission"
 #ifndef MyAppVersion
-  #define MyAppVersion "2.4.0"
+  #define MyAppVersion "2.5.0"
 #endif
 #define MyAppPublisher "Ubuy"
 #define MyAppExeName "TAAS.exe"

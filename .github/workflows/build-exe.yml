@@ -16,7 +16,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install libraries
-        run: pip install -r requirements.txt pyinstaller
+        run: pip install -r requirements.txt -r requirements-build.txt -c constraints.txt
 
       - name: Run the tests
         run: python -m unittest discover -s tests -t .

@@ -209,8 +209,26 @@ class PipelineTests(unittest.TestCase):
         self.assertNotIn("http", prompt)
         for text in ("[[L1]]great deals[[/L1]]", "[[L2]]buying guide[[/L2]]", "between 300 and 400", "India", "office furniture"):
             self.assertIn(text, prompt)
+        self.assertIn("User-supplied keywords (all are not mandatory but should be included where relevant)", prompt)
+        self.assertIn("Include every keyword supplied by the user wherever required", prompt)
+        self.assertIn("every keyword appears as an exact phrase in body_html", prompt)
+        for keyword in KEYWORDS:
+            self.assertIn(keyword, prompt)
         self.assertIn("Never mention any brand", gem.calls[0]["system"])
         self.assertTrue(gem.calls[0]["json_mode"])
+
+    def test_humanize_prompt_lists_keywords_to_preserve(self):
+        prompt = article.build_humanize_prompt(request(), "A helpful guide", make_body())
+        self.assertIn("User-supplied keywords to preserve as exact phrases in body_html where relevant", prompt)
+        self.assertIn("phrase inside each link marker counts as that keyword", prompt)
+        for keyword in KEYWORDS:
+            self.assertIn(keyword, prompt)
+
+    def test_humanize_prompt_uses_the_settings_word_limit(self):
+        prompt = article.build_humanize_prompt(
+            request(min_words=100, max_words=200), "A helpful guide", make_body()
+        )
+        self.assertIn("body word count between 100 and 200 words, inclusive", prompt)
 
     def test_articles_vary_between_runs(self):
         seen = set()
@@ -225,6 +243,7 @@ class PipelineTests(unittest.TestCase):
         result = article.generate_article(request(min_words=100, max_words=200), gem, rng=random.Random(1))
         self.assertTrue(result.report.passed)
         self.assertIn("between 100 and 200", gem.calls[0]["prompt"])
+        self.assertIn("from the user's Settings", gem.calls[0]["prompt"])
 
 
 if __name__ == "__main__":

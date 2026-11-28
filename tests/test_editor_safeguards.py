@@ -42,6 +42,29 @@ class EditorTests(unittest.TestCase):
         self.assertIn("&amp;", html_text)
         self.assertNotIn("<script>", html_text)
 
+    def test_available_link_keywords_match_visible_article_phrases(self):
+        text = "A CYBER Monday sale.\n\n{image: https://example.com/image.png | secret phrase}"
+        keywords = ["cyber monday", "Monday sale", "cyber monday deals", "secret phrase"]
+        self.assertEqual(
+            editor.available_link_keywords(text, keywords, []),
+            ["cyber monday", "Monday sale"],
+        )
+
+    def test_clipboard_article_has_formatted_html_and_clean_plain_text(self):
+        rich, plain = editor.clipboard_article(
+            "Useful guide",
+            "## Quick start\n\nRead [great deals] and [buying guide].",
+            sample_links(),
+        )
+        self.assertIn("<h1>Useful guide</h1>", rich)
+        self.assertIn("<h2>Quick start</h2>", rich)
+        self.assertIn('<a href="https://shop-one.example.com/desks">great deals</a>', rich)
+        self.assertIn("Quick start", plain)
+        self.assertIn("great deals (https://shop-one.example.com/desks)", plain)
+        self.assertNotIn("##", plain)
+        self.assertNotIn("[", plain)
+        self.assertNotIn("]", plain)
+
     def test_missing_link_gives_a_helpful_note(self):
         text = editor.html_to_text(self.final()).replace("[buying guide]", "buying guide")
         html_text, notes = editor.text_to_html(text, sample_links())

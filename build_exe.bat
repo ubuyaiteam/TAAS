@@ -16,7 +16,7 @@ if not exist "%PYTHON%" (
   if errorlevel 1 goto :error
 )
 
-"%PYTHON%" -m pip install -r requirements.txt pyinstaller
+"%PYTHON%" -m pip install -r requirements.txt -r requirements-build.txt -c constraints.txt
 if errorlevel 1 goto :error
 
 "%PYTHON%" -m unittest discover -s tests -t .

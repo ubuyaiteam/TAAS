@@ -21,12 +21,16 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(s.gemini_api_key, "")
         self.assertEqual(s.ai_provider, "gemini")
         self.assertEqual(s.openai_api_key, "")
+        self.assertEqual(s.cloudinary_cloud_name, "")
+        self.assertEqual(s.cloudinary_api_key, "")
+        self.assertEqual(s.cloudinary_api_secret, "")
         self.assertIsNone(s.post_limit_per_day)
 
     def test_save_and_load_round_trip(self):
         s = config.Settings(
             gemini_api_key="abc123", blog_id="999", min_words=250,
-            max_words=450, post_limit_per_day=2,
+            max_words=450, post_limit_per_day=2, cloudinary_cloud_name="demo",
+            cloudinary_api_key="key123", cloudinary_api_secret="secret456",
         )
         config.save_settings(s, self.path)
         loaded = config.load_settings(self.path)

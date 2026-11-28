@@ -112,23 +112,32 @@ def build_prompt(req, angle, structure, problems=None):
     text = (
         f"Topic area: {req.category}\n"
         f"Reader's country: {req.country} (use it only for tone and spelling; do not invent local facts)\n"
-        f"Keywords: {'; '.join(req.keywords)}\n\n"
+        f"User-supplied keywords (all are not mandatory but should be included where relevant): {'; '.join(req.keywords)}\n\n"
         "Rules for the keywords:\n"
-        "- Use every keyword at least once, exactly as written, inside natural sentences.\n"
+        "- Include every keyword supplied by the user wherever required, exactly as written, in a natural body sentence.\n"
         f"- Use no keyword more than {MAX_KEYWORD_USES} times. Do not repeat the same phrase.\n"
         "- You may also use close, natural related words so the text does not sound repeated.\n"
+        "- Before returning, verify every keyword appears as an exact phrase in body_html, not only in the title.\n"
+        "- A linked keyword counts only when its exact phrase is inside its required link marker.\n"
         f"- Keywords that are not links: {'; '.join(others) or '(none)'}\n\n"
         f"Links (each must appear exactly once):\n{link_lines}\n\n"
         f"Background notes about the linked pages (do not copy names from them):\n{notes}\n\n"
         f"Angle: {angle}.\nShape: {structure}.\n"
-        f"Length: the body must be between {req.min_words} and {req.max_words} words. Aim for about {target}.\n"
+        f"Length (from the user's Settings): the body must be between {req.min_words} and "
+        f"{req.max_words} words, inclusive. Treat both limits as mandatory; aim for about {target}.\n"
         "Format: body_html uses only <p> and <h2> (and <ul><li> if needed). "
         f"Use {MIN_HEADINGS} or {MAX_HEADINGS} <h2> subheadings. Write in an easy, friendly, human voice.\n"
         "Do not sell. No hype, no discounts, no calls to buy.\n"
         'Return JSON: {"title": "...", "body_html": "..."}'
     )
     if problems:
-        text += "\n\nYour last try had these problems. Fix all of them:\n" + "\n".join(f"- {p}" for p in problems)
+        text += (
+            "\n\nYour last try had these problems. Fix every one before returning. "
+            "For a missing keyword, put its exact phrase in a natural body sentence; "
+            "for a missing link, preserve the exact phrase inside its required marker. "
+            "Keep all correct keywords and link markers from the previous try.\n"
+            + "\n".join(f"- {p}" for p in problems)
+        )
     return text
 
 
@@ -138,7 +147,11 @@ def build_humanize_prompt(req, title, body_html):
         "Rewrite the article below so it sounds like a real person wrote it. "
         "Vary the sentence length, use plain everyday words, and remove stock phrases.\n"
         "Keep exactly: every [[L#]]...[[/L#]] marker once each, every keyword phrase as written, "
-        f"the number of <h2> headings, and a body length of {req.min_words} to {req.max_words} words.\n"
+        f"the number of <h2> headings, and a body word count between {req.min_words} and "
+        f"{req.max_words} words, inclusive, as set by the user in Settings.\n"
+        f"User-supplied keywords to preserve as exact phrases in body_html where relevant: {'; '.join(req.keywords)}.\n"
+        "The phrase inside each link marker counts as that keyword. Do not move keywords into the title "
+        "or remove them while rewriting.\n"
         "Do not add facts, numbers, brand names or web addresses.\n"
         'Return JSON: {"title": "...", "body_html": "..."}\n\n'
         f"Title: {title}\nbody_html:\n{body_html}"

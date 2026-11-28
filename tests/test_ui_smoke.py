@@ -95,7 +95,7 @@ class SetupFlowTests(UiBase):
 
     def test_starts_on_setup_and_continues_after_sign_in(self):
         self.assertEqual(self.screen_name(), "SetupScreen")
-        self.assertIn("Not signed in", " ".join(labels(self.app)))
+        self.assertIn("Optional: sign in to save drafts or publish articles to Blogger.", " ".join(labels(self.app)))
         self.do_setup()
         self.assertEqual(self.screen_name(), "InputScreen")
         self.assertEqual(self.wf.settings.blog_id, "111")
@@ -189,6 +189,25 @@ class SetupFlowTests(UiBase):
         self.assertEqual(self.wf.settings.openai_model, "gpt-custom")
         self.assertIn("OpenAI API key", " ".join(labels(self.app)))
 
+    def test_cloudinary_credentials_are_saved_from_settings(self):
+        screen = self.app.screen
+        screen.cloudinary_cloud_name.insert(0, "demo-cloud")
+        screen.cloudinary_api_key.insert(0, "123456")
+        screen.cloudinary_api_secret.insert(0, "secret-value")
+
+        self.click("Save settings")
+
+        self.assertEqual(
+            (
+                self.wf.settings.cloudinary_cloud_name,
+                self.wf.settings.cloudinary_api_key,
+                self.wf.settings.cloudinary_api_secret,
+            ),
+            ("demo-cloud", "123456", "secret-value"),
+        )
+        self.assertEqual(screen.cloudinary_api_key.kw["show"], "*")
+        self.assertEqual(screen.cloudinary_api_secret.kw["show"], "*")
+
     def test_provider_selector_is_a_segmented_control_and_switches_credentials(self):
         screen = self.app.screen
         self.assertEqual(type(screen.provider_selector).__name__, "CTkFrame")
@@ -210,12 +229,21 @@ class SetupFlowTests(UiBase):
         self.assertEqual(screen.gemini_fields.master, screen.page)
         self.assertIs(screen.gemini_fields.pack_options["before"], screen.min_words_label)
 
-    def test_continue_lists_what_is_missing(self):
+    def test_google_account_and_blog_are_optional_to_continue(self):
         self.click("Continue")
         self.assertEqual(self.screen_name(), "SetupScreen")
         text = " ".join(labels(self.app))
-        for part in ("Gemini API key", "Sign in with Google", "Choose your Blogger blog"):
-            self.assertIn(part, text)
+        self.assertIn("Gemini API key", text)
+        self.assertIn("Google account (optional", text)
+        self.assertIn("Blogger blog (optional)", text)
+        self.assertEqual(self.app.screen.load_blogs_button.kw["state"], "disabled")
+
+        self.app.screen.gemini_key.insert(0, "test-key")
+        self.click("Continue")
+
+        self.assertEqual(self.screen_name(), "InputScreen")
+        self.assertFalse(self.wf.is_signed_in())
+        self.assertEqual(self.wf.settings.blog_id, "")
 
     def test_bad_setting_shows_an_error(self):
         s = self.app.screen
@@ -237,6 +265,23 @@ class SetupFlowTests(UiBase):
 
 
 class WholeFlowTests(UiBase):
+    def test_clear_keywords_removes_selected_chips_only(self):
+        screen = self.app.screen
+        self.assertEqual(screen.clear_keywords_button.kw["state"], "disabled")
+        self.set_keywords(screen, KEYWORDS)
+        screen.keyword_seed.insert(0, "diwali sale")
+        screen.manual_keywords.insert(0, "pending keyword")
+        self.assertEqual(screen.clear_keywords_button.kw["state"], "normal")
+
+        self.click("Clear keywords")
+
+        self.assertEqual(screen.selected_keywords, [])
+        self.assertEqual(screen.keyword_chip_rows, [])
+        self.assertEqual(screen.keyword_seed.get(), "diwali sale")
+        self.assertEqual(screen.manual_keywords.get(), "pending keyword")
+        self.assertEqual(screen.clear_keywords_button.kw["state"], "disabled")
+        self.assertEqual(screen.read_button.kw["state"], "disabled")
+
     def test_seed_generates_editable_keyword_chips(self):
         screen = self.app.screen
         self.assertEqual(screen.generate_keywords_button.kw["state"], "disabled")
@@ -455,6 +500,21 @@ class WholeFlowTests(UiBase):
         self.assertIn("[home office]", body)
         self.assertNotIn("[great deals]", body)
         self.assertIn("All checks passed", " ".join(labels(self.app)))
+
+    def test_link_keyword_options_track_article_edits(self):
+        self.to_article()
+        a = self.app.screen
+        self.assertIn("great deals", a.menus[0].kw["values"])
+
+        a.body.delete("1.0", "end")
+        a.body.insert("1.0", "An article about HOME OFFICE setups.")
+
+        self.assertEqual(a.menus[0].kw["values"], ["home office"])
+
+        a.body.delete("1.0", "end")
+        a.body.insert("1.0", "No target phrases remain.")
+        self.assertEqual(a.menus[0].kw["values"], [])
+        self.assertEqual(a.menus[0].kw["state"], "disabled")
 
     def test_change_the_link_keyword_to_one_that_is_taken(self):
         self.to_article()

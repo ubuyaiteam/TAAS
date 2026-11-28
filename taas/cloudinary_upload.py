@@ -1,29 +1,26 @@
-"""Uploads one picture to Cloudinary and gives back its web address.
-
-The Cloudinary details are read from the .env file (never typed in the app):
-  CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET
-"""
+"""Uploads one picture to Cloudinary using credentials saved in Settings."""
 
 from pathlib import Path  # file paths
-
-from dotenv import dotenv_values  # read the .env file
 
 from . import config  # where the .env file is
 from .errors import CloudinaryError, ConfigError, ValidationError  # our error types
 
-KEY_CLOUD_NAME = "CLOUDINARY_CLOUD_NAME"  # names used inside the .env file
-KEY_API_KEY = "CLOUDINARY_API_KEY"  # names used inside the .env file
-KEY_API_SECRET = "CLOUDINARY_API_SECRET"  # names used inside the .env file
+KEY_CLOUD_NAME = config.KEY_CLOUDINARY_CLOUD_NAME
+KEY_API_KEY = config.KEY_CLOUDINARY_API_KEY
+KEY_API_SECRET = config.KEY_CLOUDINARY_API_SECRET
 
 
-# Read the three Cloudinary settings from the .env file; stop with a clear message if one is missing
+# Read the three Cloudinary settings from the app settings; stop with a clear message if one is missing
 def load_cloudinary_settings():
-    path = config.app_folder() / ".env"
-    values = dotenv_values(path) if path.exists() else {}
-    settings = {key: (values.get(key) or "").strip() for key in (KEY_CLOUD_NAME, KEY_API_KEY, KEY_API_SECRET)}
+    saved = config.load_settings()
+    settings = {
+        KEY_CLOUD_NAME: saved.cloudinary_cloud_name,
+        KEY_API_KEY: saved.cloudinary_api_key,
+        KEY_API_SECRET: saved.cloudinary_api_secret,
+    }
     missing = [key for key, value in settings.items() if not value]
     if missing:
-        raise ConfigError(f"Add {', '.join(missing)} to the .env file ({path}), then try again.")
+        raise ConfigError(f"Add {', '.join(missing)} in Settings, then try again.")
     return settings
 
 

@@ -15,7 +15,9 @@ from bs4 import BeautifulSoup  # read HTML
 
 from .article import assemble  # turns link markers into real links
 from .errors import ValidationError  # our error types
+from .htmlutil import visible_text  # article text readers can see
 from .inputs import normalize_url  # check a web address
+from .terms import find_term  # whole-phrase matching used by article checks
 
 IMAGE_LINE = re.compile(r"^\{image:\s*(.*?)\s*\}$", re.DOTALL)  # one picture line
 IMAGE_LINE_ANYWHERE = re.compile(r"(?m)^[ \t]*(\{image:[^\n]*\})[ \t]*$")  # picture lines inside a longer text
@@ -101,6 +103,46 @@ def text_to_html(text, links):
                 f"where it should link to {link.url}."
             )
     return final_html, notes
+
+
+# Build rich and plain clipboard representations without editor-only markers
+def clipboard_article(title, text, links):
+    body, _ = text_to_html(text, links)
+    fragment = f"<h1>{html.escape((title or '').strip())}</h1>{body}"
+    soup = BeautifulSoup(fragment, "html.parser")
+
+    def plain_inline(element):
+        pieces = []
+        for child in element.children:
+            if getattr(child, "name", None) == "a":
+                label = child.get_text(" ", strip=True)
+                address = child.get("href", "")
+                pieces.append(f"{label} ({address})" if address else label)
+            elif getattr(child, "name", None) == "img":
+                description = child.get("alt", "").strip()
+                address = child.get("src", "").strip()
+                pieces.append(f"Image: {description} ({address})" if description else f"Image: {address}")
+            elif getattr(child, "name", None):
+                pieces.append(plain_inline(child))
+            else:
+                pieces.append(str(child))
+        return re.sub(r"\s+", " ", "".join(pieces)).strip()
+
+    blocks = []
+    for element in soup.find_all(["h1", "h2", "p", "li"], recursive=True):
+        if element.find_parent(["p", "li"]):
+            continue
+        content = plain_inline(element)
+        if content:
+            blocks.append(f"- {content}" if element.name == "li" else content)
+    return fragment, "\n\n".join(blocks)
+
+
+# Keep only keywords that appear in the visible article text
+def available_link_keywords(text, keywords, links):
+    html_text, _ = text_to_html(text, links)
+    article_text = visible_text(html_text)
+    return [keyword for keyword in keywords if find_term(article_text, keyword)]
 
 
 # Make a different keyword the link text (the old link becomes plain text)

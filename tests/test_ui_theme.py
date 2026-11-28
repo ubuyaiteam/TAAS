@@ -91,7 +91,14 @@ class ThemeTests(UiBase):
         self.assertIn("Created by UBAIT", sidebar_labels)
         credit = next(child for child in self.app.sidebar.children
                       if type(child).__name__ == "CTkLabel" and child.kw.get("text") == "Created by UBAIT")
-        self.assertEqual(credit.pack_options["pady"], (2, 28))
+        self.assertEqual(credit.pack_options["pady"], (2, 8))
+
+    def test_short_display_uses_compact_window_and_sidebar(self):
+        self.assertEqual(self.app.geometry_value, "1100x668")
+        self.assertEqual(self.app.minsize_value, (980, 660))
+        logo = next(child for child in self.app.sidebar.children
+                    if type(child).__name__ == "CTkFrame" and child.pack_options.get("padx") == 24)
+        self.assertEqual(logo.pack_options["pady"], (14, 14))
 
     def test_sidebar_follows_the_steps(self):
         self.assertEqual([step_state(self.app, n) for n in (1, 2, 3, 4)], ["later"] * 4)  # Setup: none yet

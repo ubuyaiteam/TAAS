@@ -6,17 +6,17 @@ and posts it to your Blogger blog. Nothing is posted until you confirm.
 ## Before you start (once)
 1. Install TAAS using the setup file. Ask your admin for `client_secret.json` and place it at
    `%APPDATA%\TAAS\client_secret.json` before signing in with Google. The public installer does not contain this file.
-2. You need an API key for **Gemini or OpenAI** and a **Google account that owns a Blogger blog**.
-3. Your Google address must be added as a test user by your admin (see GOOGLE_SETUP.md).
+2. You need an API key for **Gemini or OpenAI**.
+3. Google sign-in and choosing a Blogger blog are optional. Set them up only if you want to post to Blogger as a draft or publish live. Your Google address must be added as a test user by your admin (see GOOGLE_SETUP.md).
 
 ## First run: Setup screen
 1. Choose **Gemini** or **OpenAI** from the AI provider drop-down. Enter that provider's API key and model
    (the default model is prefilled). Click **Save settings**.
-2. Click **Sign in with Google**. Google opens in a Chrome Incognito window, separate from the active
+2. (Optional) Click **Sign in with Google** if you want to save a Blogger draft or publish. Google opens in a Chrome Incognito window, separate from the active
    Chrome profile's saved sign-in. Choose the account you want and allow access. TAAS never sees your
    Google password. If you close the tab or sign-in fails, TAAS reports the failure and offers to retry
    (the sign-in attempt times out after 180 seconds).
-3. Click **Load my blogs** and choose your blog.
+3. If signed in, click **Load my blogs** and choose your blog. Skip this to create and review articles without Blogger.
 4. Click **Continue**.
 
 You can open Setup at any time with **Settings** at the bottom of the left sidebar.
@@ -49,7 +49,8 @@ Click **Write the article** (this takes a minute or two).
 - Under **Links**, choose a different keyword as the link text for an address if you want.
 - **Check again** re-runs the checks. They only warn you; they never block posting.
 - **Write it again** replaces the text with a new article.
-- Under **Post to Blogger** choose **Save as Blogger draft** (safe) or **Publish live**,
+- **Copy to clipboard** copies the current article as formatted rich text with headings and clickable links; pasting into a plain-text app uses a clean text version.
+- Under **Post to Blogger or Copy** choose **Save as Blogger draft** (safe) or **Publish live**,
   tick the confirmation box, then click **Post to Blogger**.
 
 **Step 4: Publish.** You get the link to your post. Use **Copy link** or **Open in browser**.
@@ -83,13 +84,13 @@ because they are kept in `%APPDATA%\TAAS`, not in the app installation folder.
 | Posting limit reached | Change the limit in Setup, or save as a draft. |
 
 ## Where TAAS keeps files
-Cloudinary image-upload credentials (`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and
-`CLOUDINARY_API_SECRET`) go in `.env` next to the app (the project folder when running from source).
-If a website refuses TAAS's page reader, TAAS retries in Google Chrome or Microsoft Edge, hidden. Add the line
-`BROWSER_VISIBLE=1` to that same `.env` file to show the browser window while it reads (remove the line to hide it again).
+Enter Cloudinary credentials in **Settings** to enable image uploads. TAAS saves them in the per-user `.env` file
+under `%APPDATA%\TAAS`; the API key and secret are masked in the form.
+If a website refuses TAAS's page reader, TAAS retries in Google Chrome or Microsoft Edge, hidden. Add
+`BROWSER_VISIBLE=1` to the `.env` file next to the app to show the browser window while it reads.
 
 Folder `%APPDATA%\TAAS` (type that in the Windows Explorer address bar):
-- `.env`: your selected provider, Gemini/OpenAI keys and settings (and, if your admin set them, `UPDATE_REPO` / `UPDATE_TOKEN` for update checks).
+- `.env`: your selected provider, Gemini/OpenAI and Cloudinary credentials, and settings (and, if your admin set them, `UPDATE_REPO` / `UPDATE_TOKEN` for update checks).
 - `token.json`: your Google sign-in token (not your password).
 - `post_log.json`: time, blog and addresses of recent posts, used for the limit and repeat warning. No article text.
 

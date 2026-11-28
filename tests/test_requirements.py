@@ -1,6 +1,7 @@
 """Guards against a library being used in the code but missing from requirements.txt."""
 
 import ast  # read Python files without running them
+import re  # validate exact dependency pins
 import sys  # list of built-in module names
 import unittest  # test tools
 from pathlib import Path  # file paths
@@ -26,6 +27,30 @@ def required_packages():
 
 # Tests that every outside library the code imports is in requirements.txt
 class RequirementsTests(unittest.TestCase):
+    def test_dependency_manifests_use_exact_versions(self):
+        manifest_names = ("requirements.txt", "requirements-build.txt", "constraints.txt")
+        for manifest_name in manifest_names:
+            lines = (ROOT / manifest_name).read_text(encoding="utf-8").splitlines()
+            packages = [line.strip() for line in lines if line.strip() and not line.lstrip().startswith("#")]
+            self.assertTrue(packages, manifest_name)
+            for package in packages:
+                self.assertRegex(
+                    package,
+                    r"^[A-Za-z0-9][A-Za-z0-9._-]*==[A-Za-z0-9][A-Za-z0-9.!+_-]*$",
+                    f"{manifest_name} contains an unpinned requirement: {package}",
+                )
+
+    def test_build_paths_use_the_pinned_manifests_and_inno_setup_version(self):
+        expected_install = "-r requirements.txt -r requirements-build.txt -c constraints.txt"
+        build_script = (ROOT / "build_exe.bat").read_text(encoding="utf-8")
+        self.assertIn(expected_install, build_script)
+
+        for workflow_name in (".github/workflows/build-exe.yml", ".github/workflows/release.yml"):
+            workflow = (ROOT / workflow_name).read_text(encoding="utf-8")
+            self.assertIn(expected_install, workflow)
+        release_workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        self.assertIn("choco install innosetup --version=6.7.1", release_workflow)
+
     def test_every_imported_library_is_listed(self):
         listed = required_packages()
         missing = {}

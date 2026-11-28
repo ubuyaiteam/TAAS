@@ -27,8 +27,7 @@ class OpenAIClient:
             messages.append({"role": "system", "content": system})
         messages.append({"role": "user", "content": prompt})
         body = {"model": self.model, "messages": messages}
-        if temperature is not None:
-            body["temperature"] = temperature
+        # Some OpenAI models only accept the API's default temperature value.
         if json_mode:
             body["response_format"] = {"type": "json_object"}
 
